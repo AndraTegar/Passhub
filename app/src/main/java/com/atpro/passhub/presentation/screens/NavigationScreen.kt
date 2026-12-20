@@ -9,30 +9,78 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.atpro.passhub.R
+import com.atpro.passhub.presentation.viewmodels.CheckupViewModel
+import com.atpro.passhub.presentation.viewmodels.HomeViewModel
+import com.atpro.passhub.presentation.viewmodels.SettingsViewModel
 import com.atpro.passhub.ui.theme.*
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+
 
 @Composable
 fun NavigationScreen(
+    homeViewModel: HomeViewModel,
+    checkupViewModel: CheckupViewModel,
+    settingsViewModel: SettingsViewModel,
     onAddPasswordClick: () -> Unit = {},
-    onAccountClick: () -> Unit = {}
+    onAccountClick: (String) -> Unit = {}
 ) {
+    var selectedItem by remember { mutableIntStateOf(0) }
+
     Scaffold(
-        bottomBar = { PasshubBottomNavigationBar() },
+        bottomBar = {
+            PasshubBottomNavigationBar(
+                selectedItem = selectedItem,
+                onItemSelected = { selectedItem = it }
+            )
+        },
         containerColor = CoklatBackground
     ) { innerPadding ->
-        // Teruskan fungsi klik ke HomeScreen
-        HomeScreen(
+        AnimatedContent(
+            targetState = selectedItem,
             modifier = Modifier.padding(innerPadding),
-            onAddPasswordClick = onAddPasswordClick,
-            onAccountClick = onAccountClick
-        )
+            transitionSpec = {
+                val direction = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(
+                    animationSpec = tween(240, easing = FastOutSlowInEasing),
+                    initialOffsetX = { fullWidth -> direction * (fullWidth / 6) }
+                ) + fadeIn(animationSpec = tween(240))) togetherWith
+                        (slideOutHorizontally(
+                            animationSpec = tween(200, easing = FastOutSlowInEasing),
+                            targetOffsetX = { fullWidth -> -direction * (fullWidth / 6) }
+                        ) + fadeOut(animationSpec = tween(200)))
+            },
+            label = "BottomTabTransition"
+        ) { targetTab ->
+            when (targetTab) {
+                0 -> HomeScreen(
+                    viewModel = homeViewModel,
+                    onAddPasswordClick = onAddPasswordClick,
+                    onAccountClick = onAccountClick
+                )
+                1 -> CheckupScreen(
+                    viewModel = checkupViewModel,
+                    onAccountClick = onAccountClick
+                )
+                2 -> SettingsScreen(
+                    viewModel = settingsViewModel
+                )
+            }
+        }
     }
 }
 
 @Composable
-fun PasshubBottomNavigationBar() {
-    // Anda bisa mengganti nilai ini nanti jika menggunakan NavController sungguhan
-    var selectedItem by remember { mutableStateOf(0) }
+fun PasshubBottomNavigationBar(
+    selectedItem: Int,
+    onItemSelected: (Int) -> Unit
+) {
     val items = listOf("Accounts", "Checkup", "Settings")
 
     NavigationBar(
@@ -61,7 +109,7 @@ fun PasshubBottomNavigationBar() {
                     }
                 },
                 selected = selectedItem == index,
-                onClick = { selectedItem = index },
+                onClick = { onItemSelected(index) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = CoklatLight,
                     unselectedIconColor = Color.Gray,

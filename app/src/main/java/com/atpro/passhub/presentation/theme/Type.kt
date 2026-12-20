@@ -15,7 +15,6 @@ val Poppins = FontFamily(
     Font(R.font.poppins_extrabold, FontWeight.ExtraBold)
 )
 
-// 2. Typography
 val Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = Poppins,

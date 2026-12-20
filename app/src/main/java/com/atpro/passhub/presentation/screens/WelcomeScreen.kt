@@ -17,8 +17,6 @@ import androidx.compose.ui.unit.sp
 import com.atpro.passhub.presentation.components.WavyShape
 import com.atpro.passhub.R
 import androidx.compose.foundation.layout.navigationBarsPadding
-
-// 1. Import warna-warna dari Color.kt kamu di sini
 import com.atpro.passhub.ui.theme.CoklatBackground
 import com.atpro.passhub.ui.theme.CoklatGelap
 import com.atpro.passhub.ui.theme.CoklatLight
@@ -28,10 +26,10 @@ import com.atpro.passhub.ui.theme.PutihPure
 @Composable
 fun WelcomeScreen(onContinueClick: () -> Unit = {}) {
     val welcomeMessages = listOf(
-        "Simpan semua kata sandimu dengan aman dalam satu tempat.",
-        "Keamanan tingkat tinggi untuk melindungi data privasi digitalmu.",
-        "Tidak perlu lagi mengingat banyak password, biarkan Passhub yang mengingatnya.",
-        "Kelola akses akunmu dengan enkripsi terbaik secara praktis."
+        "Safely store all your passwords in one place.",
+        "High-level security to protect your digital privacy data.",
+        "No need to remember multiple passwords, let Passhub remember them for you.",
+        "Manage your account access securely and practically."
     )
 
     val randomMessage = remember { welcomeMessages.random() }
@@ -39,7 +37,6 @@ fun WelcomeScreen(onContinueClick: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            // 2. Gunakan PutihColor untuk background (putih sedikit krem)
             .background(PutihColor)
     ) {
 
@@ -63,7 +60,6 @@ fun WelcomeScreen(onContinueClick: () -> Unit = {}) {
 
             Text(
                 text = "Welcome",
-                // 3. Gunakan CoklatGelap untuk judul agar terlihat tegas
                 color = CoklatGelap,
                 fontSize = 40.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -72,7 +68,6 @@ fun WelcomeScreen(onContinueClick: () -> Unit = {}) {
 
             Text(
                 text = randomMessage,
-                // 4. Gunakan CoklatLight untuk teks deskripsi
                 color = CoklatLight,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -90,13 +85,11 @@ fun WelcomeScreen(onContinueClick: () -> Unit = {}) {
                     onClick = onContinueClick,
                     modifier = Modifier
                         .size(48.dp)
-                        // 5. Gunakan CoklatBackground untuk warna tombol lingkaran
                         .background(color = CoklatBackground, shape = CircleShape)
                 ) {
                     Icon(
                         painter = painterResource(id = R.drawable.ic_arrow_forward),
                         contentDescription = "Continue",
-                        // 6. Gunakan PutihPure agar ikon panah terlihat terang
                         tint = PutihPure
                     )
                 }

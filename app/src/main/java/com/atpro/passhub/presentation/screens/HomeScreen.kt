@@ -23,50 +23,91 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.atpro.passhub.R
 import com.atpro.passhub.ui.theme.*
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.lazy.items
+import com.atpro.passhub.presentation.viewmodels.HomeViewModel
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import com.atpro.passhub.presentation.components.SiteOrAppIcon
+import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
+    viewModel: HomeViewModel,
     onAddPasswordClick: () -> Unit = {},
-    onAccountClick: () -> Unit = {}
+    onAccountClick: (String) -> Unit = {}
 ) {
+    val groupedPasswords = viewModel.groupedPasswords.collectAsState().value
+    val searchQuery = viewModel.searchQuery.collectAsState().value // Ambil state pencarian
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(CoklatBackground)
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(24.dp)) // Jarak dari status bar atas
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // 1. Header: Shield Icon, Search Bar, Profile Image
-        HeaderSection()
+        // 1. Header dengan Search Bar aktif
+        HeaderSection(
+            searchQuery = searchQuery,
+            onSearchQueryChange = { viewModel.onSearchQueryChange(it) }
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 2. Daftar List Password yang bisa di-scroll
+        // 2. Daftar List Password
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 24.dp)
         ) {
-            // Item 1: Tombol Add Password
             item {
                 AddPasswordCard(onClick = onAddPasswordClick)
             }
 
-            // Item 2 dst: List Akun Google (contoh data statis 5 buah)
-            items(5) {
-                AccountCard(
-                    title = "accounts.google.com",
-                    subtitle = "2 accounts",
-                    onClick = onAccountClick
-                )
+            // Pesan jika pencarian tidak menemukan hasil
+            if (groupedPasswords.isEmpty() && searchQuery.isNotBlank()) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Account \"$searchQuery\" not found",
+                            color = PutihPure.copy(alpha = 0.7f),
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+            } else {
+                items(
+                    items = groupedPasswords,
+                    key = { it.siteName }
+                ) { group ->
+                    AccountCard(
+                        title = group.siteName,
+                        subtitle = if (group.accountCount == 1) "1 account" else "${group.accountCount} accounts",
+                        onClick = { onAccountClick(group.siteName) },
+                        modifier = Modifier.animateItem()
+                    )
+                }
+
             }
         }
     }
 }
 
 @Composable
-fun HeaderSection() {
+fun HeaderSection(
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -79,14 +120,13 @@ fun HeaderSection() {
             modifier = Modifier.size(45.dp)
         )
 
-        // Kotak Pencarian (Search)
+        // Kotak Pencarian
         Row(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 16.dp)
                 .height(48.dp)
                 .background(PutihColor, shape = CircleShape)
-                .clickable { /* TODO: Aksi klik search */ }
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -96,12 +136,47 @@ fun HeaderSection() {
                 tint = CoklatGelap
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(text = "Search", color = CoklatGelap.copy(alpha = 0.6f), fontSize = 16.sp)
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                // Placeholder saat teks masih kosong
+                if (searchQuery.isEmpty()) {
+                    Text(
+                        text = "Search",
+                        color = CoklatGelap.copy(alpha = 0.6f),
+                        fontSize = 16.sp
+                    )
+                }
+
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    singleLine = true,
+                    textStyle = TextStyle(
+                        color = CoklatGelap,
+                        fontSize = 16.sp
+                    ),
+                    cursorBrush = SolidColor(CoklatGelap),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (searchQuery.isNotEmpty()) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Clear Search",
+                    tint = CoklatGelap,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clickable { onSearchQueryChange("") }
+                )
+            }
         }
 
-        // Avatar Profil Kanan
+        // Avatar Profil
         Image(
-            painter = painterResource(id = R.drawable.avatar_fox), // Ganti dengan gambar avatar rubah Anda
+            painter = painterResource(id = R.drawable.avatar_fox),
             contentDescription = "Profile",
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -128,7 +203,7 @@ fun AddPasswordCard(onClick: () -> Unit) {
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Ikon Plus dengan bulatan warna CoklatLight
+            // Ikon Plus
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -153,9 +228,14 @@ fun AddPasswordCard(onClick: () -> Unit) {
 }
 
 @Composable
-fun AccountCard(title: String, subtitle: String, onClick: () -> Unit = {}) {
+fun AccountCard(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit = {}
+) {
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(72.dp)
             .clickable { onClick() },
@@ -166,40 +246,34 @@ fun AccountCard(title: String, subtitle: String, onClick: () -> Unit = {}) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Ikon Akun (Google Logo Bulat)
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(PutihPure, shape = CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_google_logo), // Ganti dengan logo Google
-                        contentDescription = "Google",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
+            SiteOrAppIcon(
+                siteName = title,
+                containerSize = 40.dp,
+                iconSize = 26.dp
+            )
 
-                // Teks Domain
-                Text(
-                    text = title,
-                    color = PutihPure,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Text(
+                text = title,
+                color = PutihPure,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
 
-            // Teks Subtitle Kanan (misal: "2 accounts")
+            Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = subtitle,
                 color = PutihPure.copy(alpha = 0.7f),
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }
 }
+
