@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.atpro.passhub"
-    compileSdk = 37 // Sintaks diperbaiki
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.atpro.passhub"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

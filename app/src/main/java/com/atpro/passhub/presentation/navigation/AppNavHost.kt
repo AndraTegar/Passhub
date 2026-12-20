@@ -32,6 +32,8 @@ import com.atpro.passhub.presentation.viewmodels.CheckupViewModel
 import com.atpro.passhub.presentation.viewmodels.HomeViewModel
 import com.atpro.passhub.presentation.viewmodels.SettingsViewModel
 import com.atpro.passhub.security.crypto.CryptoManager
+import android.content.Context
+
 
 @Composable
 fun AppNavHost(
@@ -43,9 +45,18 @@ fun AppNavHost(
         PasswordRepository(database.passwordDao(), CryptoManager())
     }
 
+    // 1. Cek apakah pengguna sudah pernah melewati WelcomeScreen
+    val prefs = remember(context) {
+        context.applicationContext.getSharedPreferences("passhub_settings", Context.MODE_PRIVATE)
+    }
+    val startDestination = remember {
+        val hasSeenWelcome = prefs.getBoolean("has_seen_welcome", false)
+        if (hasSeenWelcome) Screen.Home.route else Screen.Welcome.route
+    }
+
     NavHost(
         navController = navController,
-        startDestination = Screen.Welcome.route,
+        startDestination = startDestination, // 2. Gunakan startDestination dinamis
         enterTransition = {
             slideInHorizontally(
                 initialOffsetX = { it },
@@ -83,6 +94,9 @@ fun AppNavHost(
         composable(Screen.Welcome.route) {
             WelcomeScreen(
                 onContinueClick = {
+                    // 3. Tandai sudah pernah dibuka agar tidak muncul lagi
+                    prefs.edit().putBoolean("has_seen_welcome", true).apply()
+
                     navController.navigate(Screen.Home.route) {
                         popUpTo(Screen.Welcome.route) { inclusive = true }
                     }
